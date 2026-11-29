@@ -41,5 +41,9 @@ int main(void) {
             assert(R0 == r0);
             assert(R0 == nr0);
         }
+
+
+        delete B;
+        delete rt;
     }
 }
