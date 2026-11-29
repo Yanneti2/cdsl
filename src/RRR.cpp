@@ -78,7 +78,18 @@ unsigned long long binary_search(T *V, T target, unsigned long long beginning, u
         }
     }
 }
-RRR::RRR(BitVector *B, bool fixSizeToWordSize) {
+
+RRR::RRR(BitVector *B, const RRRtable *table) {
+    this->table = table;
+
+    if (table == NULL){
+        partial_ranks = nullptr;
+        block_ranks = nullptr;
+        offsets = nullptr;
+        K = nullptr;
+        return;
+    }
+
     const unsigned long long n = B->size();
     const unsigned long long lg = n > 1 ? (unsigned long long) ceil(log2(n)) : 1;
 
@@ -95,15 +106,6 @@ RRR::RRR(BitVector *B, bool fixSizeToWordSize) {
     block_ranks = (uint16_t *) calloc(total_K + 1, sizeof(uint16_t));
     this->K = (uint16_t *) calloc(total_K + 1, sizeof(uint16_t));
     offsets = (uint16_t *) calloc(total_K + 1, sizeof(uint16_t));
-
-    // lookuptable[c][o] = o-th pattern of K_size bits with popcount c (RRR class/offset decoding).
-    vector<TYPE> pattern_to_class(1ULL << K_size, 0);
-    lookuptable.assign(K_size + 1, vector<TYPE>());
-    for (TYPE p = 0; p < (1ULL << K_size); p++) {
-        unsigned c = __popcount(p);
-        pattern_to_class[p] = lookuptable[c].size();
-        lookuptable[c].push_back(p);
-    }
 
     unsigned long long absolute = 0;
     unsigned long long relative = 0;
@@ -124,7 +126,11 @@ RRR::RRR(BitVector *B, bool fixSizeToWordSize) {
             }
         }
         this->K[j] = __popcount(chunk);
+<<<<<<< HEAD
         offsets[j] = pattern_to_class[chunk];
+=======
+        offsets[j] = table->pattern_to_class[chunk];
+>>>>>>> dev
         absolute += this->K[j];
         relative += this->K[j];
     }
@@ -141,7 +147,11 @@ RRR::~RRR() {
 unsigned long long RRR::rank1(unsigned long long i) {
     const unsigned long long j = i / K_size;
     const unsigned r = i % K_size;
+<<<<<<< HEAD
     const TYPE chunk = lookuptable[K[j]][offsets[j]];
+=======
+    const TYPE chunk = table->lookuptable[K[j]][offsets[j]];
+>>>>>>> dev
     return partial_ranks[j / K_per_block] + block_ranks[j] + __popcount(chunk >> (K_size - r));
 }
 
@@ -199,9 +209,9 @@ void RRR::print() {
     }
     cout << endl;
     cout << "LOOKUPTABLE: ";
-    for (int i = 0; i < lookuptable.size(); i++) {
+    for (int i = 0; i < table->lookuptable.size(); i++) {
         cout << endl << i << ": ";
-        for (TYPE j : lookuptable[i])
+        for (TYPE j : table->lookuptable[i])
             cout << j << " ";
     }
     cout << endl;

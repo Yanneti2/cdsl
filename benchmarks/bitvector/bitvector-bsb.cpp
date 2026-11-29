@@ -1,13 +1,16 @@
-#include "bitvector.hpp"
-#include <iostream>
-#include <chrono>
-#include <cstring>
-#include <cstdlib>
-#include <cmath>
-#include <algorithm>
-#include <stdlib.h>
-#include <vector>
+#include "interquartil-stats.hpp"
 #include "malloc_count.h"
+#include "bitvector.hpp"
+
+#include <algorithm>
+#include <iostream>
+#include <stdlib.h>
+#include <cstdlib>
+#include <cstring>
+#include <chrono>
+#include <vector>
+#include <cmath>
+#include <ctime>
 
 #ifdef _nbits
 #define _CHUNK_SIZE "NBITS & NBITS * NBITS"
@@ -20,6 +23,13 @@
 #endif
 
 using namespace std;
+
+const size_t WSIZE = 1000;
+const int REPETITIONS = 10;
+const size_t DSIZE = 100000;
+const size_t MAX_SIZE = 10000;
+
+const unsigned long long SEED = 1791409268;
 
 void randomize_bitvector(BitVector &B) {
     for (size_t i = B.size(); i > 0; i--) {
@@ -41,19 +51,27 @@ void randomize_bitvector(BitVector &B) {
 
 
 int main(int argc, char *argv[]) {
-    bool verbose = false;
     bool rank0 = false;
     bool rank1 = false;
+    bool c_time = false;
     bool select0 = false;
     bool select1 = false;
+    unsigned dens = 5000; // default
+    
+    bool verbose = false;
+
     string operation;
-    unsigned dens = 5000;
+
+    srand(SEED);
 
     for (int i = 0; i < argc; i++) {
         if (std::strcmp(argv[i], "-v") == 0 || std::strcmp(argv[i], "--verbose") == 0)
             verbose = true;
         if (std::strcmp(argv[i], "-d") == 0 || std::strcmp(argv[i], "--density") == 0)
             dens = std::atol(argv[i + 1]);
+
+        if (std::strcmp(argv[i], "-ct") == 0 || std::strcmp(argv[i], "--ctime") == 0)
+            c_time = true;
 
         if (std::strcmp(argv[i], "--rank0") == 0 || std::strcmp(argv[i], "-r0") == 0) {
             rank0 = true;
@@ -68,8 +86,6 @@ int main(int argc, char *argv[]) {
             select1 = true;
             operation = "SELECT 1";
         }
-
-
     }
 
     if (verbose) {
@@ -83,92 +99,135 @@ int main(int argc, char *argv[]) {
             "UTILIZE AUXILIARY SELECT STRUCTURE\n"
             "=======================================================================\n\n"
             ;
-
         cout << header;
     } else {
         cout << "\"Size\";\"Time\";\"BV_Memory\"\n";
     }
-
-    for (size_t size = 16; size < (1 << 18) + 1; size += 16) {
-        srand(time(0));
-        size_t mem_rank_structure_0 = malloc_count_current();
-        BitVector B(size, 0);
-        for (size_t i = 0; i < B.size() * (long double) dens / 10000.0; i++) {
-            B.set1(i);
-        }
-        randomize_bitvector(B);
-        size_t mem_rank_structure_1 = malloc_count_current();
-
-        unsigned long long upper_bound;
-        if (select1) {
-            upper_bound = B.naive_rank1(size);
-        } else if (select0) {
-            upper_bound = B.naive_rank0(size);
-        } else {
-            upper_bound = size;
-        }
-        upper_bound++;
-
-        vector<size_t> warmup(100000);
-        vector<size_t> idx(100000);
-
-        for (size_t j = 0; j < 10000; j++)
-            warmup[j] = rand() % upper_bound;
-
-        for (size_t j = 0; j < 100000; j++)
-            idx[j] = rand() % upper_bound;
-
-        std::chrono::high_resolution_clock::time_point start;
-        std::chrono::high_resolution_clock::time_point end;
-        size_t dont_kill_my_methods;
-        if (rank0) {
-            for (size_t i : warmup) {
-                dont_kill_my_methods += B.naive_rank0(i);
+    for (int i = 0; i < REPETITIONS; i ++)
+    {
+        for (size_t size = 64; size <= MAX_SIZE; size*=2)
+        {
+            size_t mem_rank_structure_0 = malloc_count_current();
+            BitVector* B = new BitVector(size, 0);
+            for (size_t i = 0; i < B->size() * (long double) dens / 10000.0; i++) {
+                B->set1(i);
             }
-            start = std::chrono::high_resolution_clock::now();
-            for (size_t i : idx) {
-                dont_kill_my_methods += B.naive_rank0(i);
-            }
-            end = std::chrono::high_resolution_clock::now();
-        } else if (rank1) {
-            for (size_t i : warmup) {
-                dont_kill_my_methods += B.naive_rank1(i);
-            }
-            start = std::chrono::high_resolution_clock::now();
-            for (size_t i : idx) {
-                dont_kill_my_methods += B.naive_rank1(i);
-            }
-            end = std::chrono::high_resolution_clock::now();
-        } else if (select0) {
-            for (size_t i : warmup) {
-                dont_kill_my_methods += B.naive_select0(i);
-            }
-            start = std::chrono::high_resolution_clock::now();
-            for (size_t i : idx) {
-                dont_kill_my_methods += B.naive_select0(i);
-            }
-            end = std::chrono::high_resolution_clock::now();
-        } else if (select1) {
-            for (size_t i : warmup) {
-                dont_kill_my_methods += B.naive_select1(i);
-            }
-            start = std::chrono::high_resolution_clock::now();
-            for (size_t i : idx) {
-                dont_kill_my_methods += B.naive_select1(i);
-            }
-            end = std::chrono::high_resolution_clock::now();
-        }
+            randomize_bitvector(*B);
+            size_t mem_rank_structure_1 = malloc_count_current();
 
-        std::chrono::duration<double, nano> elapsed_time{end - start};
+            unsigned long long upper_bound;
+            if (select1) {
+                upper_bound = B->naive_rank1(size);
+            } else if (select0) {
+                upper_bound = B->naive_rank0(size);
+            } else {
+                upper_bound = size;
+            }
+            upper_bound++;
 
-        cerr << dont_kill_my_methods << "\n";
-        if (verbose) { 
-            cout << "Size: " << size << "\nTime per " << operation << ": " << elapsed_time.count() / (long double) 100000 << " ns" << endl;
+            vector<size_t> warmup(WSIZE);
+            vector<size_t> idx(DSIZE);
+
+            for (size_t j = 0; j < WSIZE; j++)
+                warmup[j] = rand() % upper_bound;
+
+            for (size_t j = 0; j < DSIZE; j++)
+                idx[j] = rand() % upper_bound;
+
+            std::chrono::high_resolution_clock::time_point start;
+            std::chrono::high_resolution_clock::time_point end;
+
+            struct timespec begin,stop;
+            struct timespec total = {0,0};
+
+            size_t dont_kill_my_methods = 0;
+            if (rank0)
+            {
+                for (size_t i : warmup) {
+                    dont_kill_my_methods += B->naive_rank0(i);
+                }
+                if (c_time) {
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &begin);                    
+                    for (size_t i : idx)
+                        dont_kill_my_methods += B->naive_rank0(i);
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &stop);
+                } else {
+                    start = std::chrono::high_resolution_clock::now();
+                    for (size_t i : idx)
+                        dont_kill_my_methods += B->naive_rank0(i);
+                    end = std::chrono::high_resolution_clock::now();
+                }
+            } else if (rank1) {
+                for (size_t i : warmup) {
+                    dont_kill_my_methods += B->naive_rank1(i);
+                }
+                if (c_time){
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &begin);                    
+                    for (size_t i : idx)
+                        dont_kill_my_methods += B->naive_rank1(i);
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &stop);
+                } else {
+                    start = std::chrono::high_resolution_clock::now();
+                    for (size_t i : idx) {
+                        dont_kill_my_methods += B->naive_rank1(i);
+                    }
+                    end = std::chrono::high_resolution_clock::now();
+                }
+            } else if (select0) {
+                for (size_t i : warmup) {
+                    dont_kill_my_methods += B->naive_select0(i);
+                }
+                if (c_time){
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &begin);
+                    for (size_t i : idx)
+                        dont_kill_my_methods += B->naive_select0(i);
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &stop);
+                } else {
+                    start = std::chrono::high_resolution_clock::now();
+                    for (size_t i : idx) {
+                        dont_kill_my_methods += B->naive_select0(i);
+                    }
+                    end = std::chrono::high_resolution_clock::now();
+                }
+            } else if (select1) {
+                for (size_t i : warmup) {
+                    dont_kill_my_methods += B->naive_select1(i);
+                }
+                if (c_time){
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &begin);
+                    for (size_t i : idx) {
+                        dont_kill_my_methods += B->naive_select1(i);
+                    }
+                    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &stop);
+                } else {
+                    start = std::chrono::high_resolution_clock::now();
+                    for (size_t i : idx) {
+                        dont_kill_my_methods += B->naive_select1(i);
+                    }
+                    end = std::chrono::high_resolution_clock::now();
+                }
+            }
+            cerr << dont_kill_my_methods << "\n";
+
+            if (verbose) 
+                cout << "Size: " << size << "\nTime per " << operation << ": ";
+            else 
+                cout << size << ";";
+
+            if (c_time){
+                add_time(begin,stop,&total);
+                cout << get_time(total) / (long double) DSIZE;
+            } else {
+                std::chrono::duration<double, nano> elapsed_time{end - start};
+                cout << elapsed_time.count() / (long double) DSIZE;
+            }
+
+            if (verbose)
+                cout << " ns";
+            else 
+                cout << ";" << mem_rank_structure_1 - mem_rank_structure_0;
             cout << endl;
-        } else {
-            cout << size << ";" << elapsed_time.count() / (long double) 100000 
-                         << ";" << mem_rank_structure_1 - mem_rank_structure_0
-                         << endl;
+            delete B;
         }
     }
 }

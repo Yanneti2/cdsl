@@ -7,10 +7,10 @@ target_link_libraries(RRR-benchmark compact malloc_count)
 
 target_include_directories(RRR-benchmark PRIVATE ${CMAKE_SOURCE_DIR}/dependencies/malloc_count)
 
-add_executable(rrr-benchmark
-    rrr-benchmark.cpp
+add_executable(RRR-bsb
+    RRR-bsb.cpp
+    ../interquartil-stats.cpp
 )
-target_link_libraries(rrr-benchmark compact malloc_count)
+target_link_libraries(RRR-bsb compact malloc_count)
 
-target_include_directories(rrr-benchmark PRIVATE ${CMAKE_SOURCE_DIR}/dependencies/malloc_count)
-
+target_include_directories(RRR-bsb PRIVATE ${CMAKE_SOURCE_DIR}/dependencies/malloc_count)
