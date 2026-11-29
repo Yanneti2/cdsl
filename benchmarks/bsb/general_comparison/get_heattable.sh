@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-DIR="../x_naive/"
+BENCH="../.."
 MEM_DIR="../memory_overhead/"
 OUT_DIR="graphs/table_heat"
 DENSITIES=(.1 1 5 10 30 50 70 90 95 99 99.9)
@@ -17,11 +17,18 @@ fi
 
 declare -A NAME=( [bitvectorBS]=bs [jacobson]=jacobson [rrr]=rrr )
 
+declare -A PATTERN=(
+    [bitvectorBS]="${BENCH}/bitvectorBS/results/bsb-bitvectorBS-{op}-d{d}.csv"
+    [jacobson]="${BENCH}/jacobsonrank/results/jacobson-bsb-{op}-d{d}.csv"
+    [rrr]="${BENCH}/RRR/10kresults/bsb-rrr-new-1-10k-{op}-d{d}.csv"
+)
+
 for op in "${OPERATIONS[@]}"; do
     args=()
     for d in "${DENSITIES[@]}"; do
         for s in "${STRUCTURES[@]}"; do
-            f="${DIR}${s}/${s}-${op}-d${d}.csv"
+            f="${PATTERN[$s]//\{op\}/$op}"
+            f="${f//\{d\}/$d}"
             if [ -f "$f" ]; then
                 args+=("$f" "${NAME[$s]}")
             else
