@@ -10,17 +10,19 @@ using namespace std;
 int main(void) {
     for (long long unsigned size = 1; size < 10000; size++) {
         
-        BitVector B(size, 0);
+        BitVector * B = new BitVector(size, 0);
+
+        RRRtable* rt = new RRRtable(B->size());
 
         for (TYPE i = 0; i < size; i++) {
             if (rand() % 2 == 0) {
-                B.append1();
+                B->append1();
             } else {
-                B.append0();
+                B->append0();
             }
         }
-        RRR R(&B);
-        rrr r(&B);
+        RRR R(B,rt);
+        rrr r(B);
 
         unsigned long long indexes[size] = {0};
         for (unsigned long long i = 0; i < size; i++)
@@ -31,8 +33,8 @@ int main(void) {
             unsigned long long R0 = R.rank0(idx);
             unsigned long long r1 = r.rank1(idx);
             unsigned long long r0 = r.rank0(idx);
-            unsigned long long nr1 = B.naive_rank1(idx);
-            unsigned long long nr0 = B.naive_rank0(idx);
+            unsigned long long nr1 = B->naive_rank1(idx);
+            unsigned long long nr0 = B->naive_rank0(idx);
 
             assert(R1 == r1);
             assert(R1 == nr1);

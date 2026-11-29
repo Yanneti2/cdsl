@@ -126,11 +126,7 @@ RRR::RRR(BitVector *B, const RRRtable *table) {
             }
         }
         this->K[j] = __popcount(chunk);
-<<<<<<< HEAD
-        offsets[j] = pattern_to_class[chunk];
-=======
         offsets[j] = table->pattern_to_class[chunk];
->>>>>>> dev
         absolute += this->K[j];
         relative += this->K[j];
     }
@@ -147,11 +143,7 @@ RRR::~RRR() {
 unsigned long long RRR::rank1(unsigned long long i) {
     const unsigned long long j = i / K_size;
     const unsigned r = i % K_size;
-<<<<<<< HEAD
-    const TYPE chunk = lookuptable[K[j]][offsets[j]];
-=======
     const TYPE chunk = table->lookuptable[K[j]][offsets[j]];
->>>>>>> dev
     return partial_ranks[j / K_per_block] + block_ranks[j] + __popcount(chunk >> (K_size - r));
 }
 

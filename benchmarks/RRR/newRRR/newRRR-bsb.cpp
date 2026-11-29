@@ -94,14 +94,16 @@ int main(int argc, char *argv[]) {
     for (size_t size = 16; size < (1 << 16) + 1; size += 16) {
         srand(time(0));
         size_t mem_rank_structure_0 = malloc_count_current();
-        BitVector B(size, 0);
-        for (size_t i = 0; i < B.size() * (long double) dens / 10000.0; i++) {
-            B.set1(i);
+        BitVector* B = new BitVector(size, 0);
+        for (size_t i = 0; i < B->size() * (long double) dens / 10000.0; i++) {
+            B->set1(i);
         }
-        randomize_bitvector(B);
+        randomize_bitvector(*B);
         
+        RRRtable* rt = new RRRtable(B->size());
+
         size_t mem_rank_structure_1 = malloc_count_current();
-        RRR R(&B);
+        RRR R(B,rt);
         size_t mem_rank_structure_2 = malloc_count_current();
 
         unsigned long long upper_bound;
@@ -146,20 +148,20 @@ int main(int argc, char *argv[]) {
             end = std::chrono::high_resolution_clock::now();
         } else if (select0) {
             for (size_t i : warmup) {
-                dont_kill_my_methods += R.select0(&B, i);
+                dont_kill_my_methods += R.select0(B, i);
             }
             start = std::chrono::high_resolution_clock::now();
             for (size_t i : idx) {
-                dont_kill_my_methods += R.select0(&B, i);
+                dont_kill_my_methods += R.select0(B, i);
             }
             end = std::chrono::high_resolution_clock::now();
         } else if (select1) {
             for (size_t i : warmup) {
-                dont_kill_my_methods += R.select1(&B, i);
+                dont_kill_my_methods += R.select1(B, i);
             }
             start = std::chrono::high_resolution_clock::now();
             for (size_t i : idx) {
-                dont_kill_my_methods += R.select1(&B, i);
+                dont_kill_my_methods += R.select1(B, i);
             }
             end = std::chrono::high_resolution_clock::now();
         }
