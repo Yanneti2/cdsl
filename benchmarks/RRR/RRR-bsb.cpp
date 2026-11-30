@@ -1,6 +1,6 @@
 #include "interquartil-stats.hpp"
 #include "malloc_count.h"
-#include "RRR.hpp"
+#include "rrr.hpp"
 
 #include <optional>
 #include <iostream>
@@ -21,7 +21,7 @@ const size_t MAX_SIZE = 10000;
 
 const unsigned long long SEED = 1791409268;
 
-map<uint16_t, RRRtable> tables;
+map<uint16_t, rrrtable> tables;
 
 void randomize_bitvector(BitVector &B) {
     for (size_t i = B.size(); i > 0; i--) {
@@ -101,15 +101,15 @@ int main(int argc, char *argv[])
             struct timespec total = {0,0};
             long double rs_time;
 
-            uint16_t cur_k = RRR::chunk_size(B);
+            uint16_t cur_k = rrr::chunk_size(B);
             auto t = tables.find(cur_k);
             if (t == tables.end())
-                t = tables.emplace(cur_k, RRRtable(cur_k)).first;
-            const RRRtable& cur_t = t->second;
+                t = tables.emplace(cur_k, rrrtable(cur_k)).first;
+            const rrrtable& cur_t = t->second;
 
-            // RRRtable* table = new RRRtable(RRR::chunk_size(B));
+            // rrrtable* table = new rrrtable(rrr::chunk_size(B));
 
-            // optional<RRR> opt;
+            // optional<rrr> opt;
             // if (c_time) {
             //     clock_gettime(CLOCK_THREAD_CPUTIME_ID, &begin);
             //     opt.emplace(&B);
@@ -121,12 +121,12 @@ int main(int argc, char *argv[])
 
             size_t mem0 = malloc_count_current();
             start = std::chrono::high_resolution_clock::now();
-            RRR* R = new RRR(B, &cur_t);
+            rrr* R = new rrr(B, &cur_t);
             end = std::chrono::high_resolution_clock::now();
             size_t mem1 = malloc_count_current();
 
             // }
-            // RRR& R = *opt;
+            // rrr& R = *opt;
             // if (!c_time) 
 
             rs_time = chrono::duration<double, nano>(end - start).count();
