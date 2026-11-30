@@ -12,8 +12,6 @@ int main(void) {
         
         BitVector * B = new BitVector(size, 0);
 
-        RRRtable* rt = new RRRtable(B->size());
-
         for (TYPE i = 0; i < size; i++) {
             if (rand() % 2 == 0) {
                 B->append1();
@@ -21,8 +19,12 @@ int main(void) {
                 B->append0();
             }
         }
-        RRR R(B,rt);
-        rrr r(B);
+
+        RRRtable* Rt = new RRRtable(RRR::chunk_size(B));
+        rrrtable* rt = new rrrtable(rrr::chunk_size(B));
+
+        RRR R(B, Rt);
+        rrr r(B, rt);
 
         unsigned long long indexes[size] = {0};
         for (unsigned long long i = 0; i < size; i++)
@@ -44,6 +46,7 @@ int main(void) {
 
 
         delete B;
+        delete Rt;
         delete rt;
     }
 }

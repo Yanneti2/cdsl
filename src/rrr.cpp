@@ -91,12 +91,20 @@ uint32_t rrr::decode_block(ULL j) const {
     ULL sb = j / blocks_per_superblock;
     uint32_t k = block_class[j];
     ULL start = superblock_ptr[sb] + offsets_size_ptr[j];
-    uint32_t off = read_bits(offsets, start, offset_width[k]);
-    return lookuptable[k][off];
+    uint32_t off = read_bits(offsets, start, table->offset_width[k]);
+    return table->lookuptable[k][off];
 }
 
-rrr::rrr(BitVector *B, bool fixSizeToWordSize)
+rrr::rrr(BitVector *B, const rrrtable *table)
 {
+    this->table = table;
+
+    if (table == NULL) {
+        partial_rankc = nullptr;
+        superblock_ptr = nullptr;
+        return;
+    }
+
     n = B->size();
     unsigned logn = ceil(log2(max<ULL>(n,2)));
 
@@ -110,21 +118,6 @@ rrr::rrr(BitVector *B, bool fixSizeToWordSize)
 
     partial_rankc = (ULL *) malloc(total_superblocks * sizeof(ULL));
     superblock_ptr = (ULL *) malloc(total_superblocks * sizeof(ULL));
-
-    vector<TYPE> next(block_size + 1, 0);
-    vector<TYPE> pattern_to_class(1 << (block_size), 0);
-
-    lookuptable.assign(block_size + 1, vector<TYPE>());
-    for (TYPE i = 0; i < (1 << block_size); i++)
-    {
-        ULL popcount = __popcount(i);
-        lookuptable[popcount].push_back(i);
-        pattern_to_class[i] = next[__popcount(i)];
-        next[__popcount(i)] += 1;
-    }
-    offset_width.assign(block_size + 1, 0);
-    for (unsigned k = 0; k <= block_size; k++)
-        offset_width[k] = ceil(log2(lookuptable[k].size()));
 
     unsigned class_bits = ceil(log2(block_size + 1));
     unsigned rel_bits = ceil(log2(blocks_per_superblock * block_size + 1));
@@ -154,8 +147,8 @@ rrr::rrr(BitVector *B, bool fixSizeToWordSize)
         offsets_size_ptr.set(i, offsets.size() - superblock_ptr[cur_sb]); 
         block_counter += K_counter;
 
-        if (offset_width[K_counter] > 0)
-            offsets.append(pattern_to_class[chunk], offset_width[K_counter]);
+        if (table->offset_width[K_counter] > 0)
+            offsets.append(table->pattern_to_class[chunk], table->offset_width[K_counter]);
     }
     offsets.append(0, 16);
     offsets.append(0, 16);
@@ -240,9 +233,9 @@ void rrr::print() {
     }
     cout << endl;
     cout << "LOOKUPTABLE: ";
-    for (int i = 0; i < lookuptable.size(); i++) {
+    for (int i = 0; i < table->lookuptable.size(); i++) {
         cout << endl << i << ": ";
-        for (TYPE j : lookuptable[i])
+        for (TYPE j : table->lookuptable[i])
             cout << j << " ";
     }
     cout << endl;

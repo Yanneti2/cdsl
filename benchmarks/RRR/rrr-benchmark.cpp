@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <iomanip>
 #include <chrono>
+#include <map>
 
 using namespace std;
 
@@ -12,6 +13,8 @@ const size_t WSIZE = 1000;
 const int REPETITIONS = 10;
 const size_t DSIZE = 100000;
 const size_t MAX_SIZE = 10000;
+
+map<uint16_t, rrrtable> tables;
 
 void randomize_bitvector(BitVector &B) {
     for (size_t i = B.size(); i > 0; i--) {
@@ -62,9 +65,15 @@ int main(int argc, char *argv[]) {
             }
             randomize_bitvector(B);
 
+            uint16_t cur_k = rrr::chunk_size(&B);
+            auto t = tables.find(cur_k);
+            if (t == tables.end())
+                t = tables.emplace(cur_k, rrrtable(cur_k)).first;
+            const rrrtable& cur_t = t->second;
+
             size_t mem_bf = malloc_count_current();
             auto start = std::chrono::high_resolution_clock::now();
-            rrr R(&B);
+            rrr R(&B, &cur_t);
             auto end = std::chrono::high_resolution_clock::now();
             size_t mem_af = malloc_count_current();
 
